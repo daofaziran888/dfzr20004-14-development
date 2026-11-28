@@ -10,6 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.services.base import parse_quantity
+from app.services.fuel_standard import FuelStandardService
+from app.services.supply_admission import SupplyAdmissionService
 from app.store import store
 
 
@@ -232,4 +235,116 @@ def manifest_delivery_check(manifest_id: int) -> dict[str, Any]:
         "voyage": {"id": voyage.get("id"), "no": voyage.get("航次编号")} if voyage else None,
         "load_plans": load_plans,
         "discharges": discharges,
+    }
+
+
+# ── 船舶燃油派用看板 ──────────────────────────────────────────────────
+
+def vessel_fuel_dispatch_board(vessel_id: int) -> dict[str, Any]:
+    """船舶燃油派用看板：现行储备标准、已兑现储备、准入单与派用申请。
+
+    调度凭此判断能否安排下一段：储备只含已兑现准入单的实补数量，
+    承诺未兑现部分单独列出，不计入储备。
+    """
+    vessel = _find_one("vessel", vessel_id)
+    if not vessel:
+        return {"found": False, "vessel_id": vessel_id}
+
+    standards_svc = FuelStandardService()
+    admissions_svc = SupplyAdmissionService()
+
+    standards_by_leg: dict[str, dict[str, Any]] = {}
+    for (leg, oil), row in standards_svc.current_standards(vessel_id).items():
+        standards_by_leg.setdefault(leg, {})[oil] = {
+            "最低备用油量": parse_quantity(row.get("最低备用油量")),
+            "标准版本": row.get("标准版本"),
+            "标准id": row.get("id"),
+            "生效时间": row.get("生效时间"),
+        }
+
+    reserve, promised, _ = admissions_svc.confirmed_reserve(vessel_id)
+    admissions = _rows_by_field("supply_admission", "vessel_id", vessel_id)
+    dispatches = _rows_by_field("fuel_dispatch", "vessel_id", vessel_id)
+
+    return {
+        "found": True,
+        "vessel_id": vessel_id,
+        "vessel_name": vessel.get("船名", "—"),
+        "现行标准": standards_by_leg,
+        "储备": {
+            oil: {"实补": have, "承诺未计": promised.get(oil, 0.0)}
+            for oil, have in reserve.items()
+        },
+        "准入单": [
+            {
+                "id": a.get("id"),
+                "油品标号": a.get("油品标号"),
+                "实补数量": a.get("实补数量"),
+                "承诺数量": a.get("承诺数量"),
+                "status": a.get("status"),
+            }
+            for a in admissions
+        ],
+        "派用申请": [
+            {
+                "id": d.get("id"),
+                "航段类型": d.get("航段类型"),
+                "status": d.get("status"),
+                "申请时间": d.get("申请时间"),
+                "核准时间": d.get("核准时间"),
+                "核准标准": d.get("核准标准"),
+                "校验结果": d.get("校验结果"),
+                "校验明细": d.get("校验明细"),
+                "可采用航段": d.get("可采用航段"),
+                "标准快照": d.get("标准快照"),
+            }
+            for d in dispatches
+        ],
+    }
+
+
+# ── 已核准行程与现行标准比较 ───────────────────────────────────────────
+
+def dispatch_standard_compare(dispatch_id: int) -> dict[str, Any]:
+    """找回派用申请的核准时段与当时的油量标准，并与现行标准逐项比较。"""
+    dispatch = _find_one("fuel_dispatch", dispatch_id)
+    if not dispatch:
+        return {"found": False, "dispatch_id": dispatch_id}
+
+    vessel_id = dispatch.get("vessel_id")
+    leg = dispatch.get("航段类型")
+    standards_svc = FuelStandardService()
+    current = (
+        standards_svc.thresholds_for(vessel_id, leg) if vessel_id is not None and leg else {}
+    )
+
+    snapshot = dispatch.get("标准快照") or {}
+    then: dict[str, float] = snapshot.get("阈值") or {}
+    diff = []
+    for oil in sorted(set(then) | set(current)):
+        before = then.get(oil)
+        now = current.get(oil)
+        if before is None:
+            change = "新增"
+        elif now is None:
+            change = "已取消"
+        elif now > before:
+            change = "提高"
+        elif now < before:
+            change = "降低"
+        else:
+            change = "不变"
+        diff.append({"油品标号": oil, "当时阈值": before, "现行阈值": now, "变化": change})
+
+    return {
+        "found": True,
+        "dispatch_id": dispatch_id,
+        "vessel_id": vessel_id,
+        "航段类型": leg,
+        "status": dispatch.get("status"),
+        "核准时间": dispatch.get("核准时间"),
+        "当时标准": then,
+        "当时标准版本": snapshot.get("标准版本") or {},
+        "现行标准": current,
+        "diff": diff,
     }

@@ -35,6 +35,18 @@ class VesselService(BaseModuleService):
         """获取该船的燃油补给记录。"""
         return [r for r in store.rows("fuel_supply") if r.get("vessel_id") == vessel_id]
 
+    def get_fuel_standards(self, vessel_id: int) -> list[dict[str, Any]]:
+        """获取该船的燃油储备标准（含历史版本）。"""
+        return [r for r in store.rows("fuel_standard") if r.get("vessel_id") == vessel_id]
+
+    def get_supply_admissions(self, vessel_id: int) -> list[dict[str, Any]]:
+        """获取该船的补给准入单。"""
+        return [r for r in store.rows("supply_admission") if r.get("vessel_id") == vessel_id]
+
+    def get_fuel_dispatches(self, vessel_id: int) -> list[dict[str, Any]]:
+        """获取该船的燃油派用申请。"""
+        return [r for r in store.rows("fuel_dispatch") if r.get("vessel_id") == vessel_id]
+
     def get_toll_fees(self, vessel_id: int) -> list[dict[str, Any]]:
         """获取该船的规费账单。"""
         return [r for r in store.rows("toll_fee") if r.get("vessel_id") == vessel_id]

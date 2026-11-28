@@ -121,6 +121,9 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+// Pipeline 面板数据（动作执行成功后按模块加载）
+const pipelineData = ref<unknown>(null)
+const showPipeline = ref(false)
 
 // 跨模块引用字段（从模块配置读取）
 const refFieldMap: Record<string, string[]> = {
@@ -132,6 +135,9 @@ const refFieldMap: Record<string, string[]> = {
   cargo_manifest: ['voyage_id'],
   load_plan: ['voyage_id', 'cargo_manifest_id'],
   fuel_supply: ['vessel_id', 'voyage_id'],
+  fuel_standard: ['vessel_id', 'supersedes_id'],
+  supply_admission: ['vessel_id', 'voyage_id'],
+  fuel_dispatch: ['vessel_id'],
   port_berth: ['vessel_id', 'voyage_id'],
   water_gauge: ['route_id'],
   weather_alert: ['route_id'],

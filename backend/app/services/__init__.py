@@ -10,6 +10,9 @@ from app.services.lock_booking import LockBookingService
 from app.services.cargo_manifest import CargoManifestService
 from app.services.load_plan import LoadPlanService
 from app.services.fuel_supply import FuelSupplyService
+from app.services.fuel_standard import FuelStandardService
+from app.services.supply_admission import SupplyAdmissionService
+from app.services.fuel_dispatch import FuelDispatchService
 from app.services.port_berth import PortBerthService
 from app.services.water_gauge import WaterGaugeService
 from app.services.weather_alert import WeatherAlertService
@@ -30,6 +33,9 @@ SERVICES: dict[str, BaseModuleService] = {
     "cargo_manifest": CargoManifestService(),
     "load_plan": LoadPlanService(),
     "fuel_supply": FuelSupplyService(),
+    "fuel_standard": FuelStandardService(),
+    "supply_admission": SupplyAdmissionService(),
+    "fuel_dispatch": FuelDispatchService(),
     "port_berth": PortBerthService(),
     "water_gauge": WaterGaugeService(),
     "weather_alert": WeatherAlertService(),

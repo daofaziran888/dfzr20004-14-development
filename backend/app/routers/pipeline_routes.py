@@ -36,3 +36,15 @@ def route_safety(route_id: int):
 def manifest_delivery_check(manifest_id: int):
     """运单装卸核验：运单→航次→卸货交接。"""
     return pipeline.manifest_delivery_check(manifest_id)
+
+
+@router.get("/vessel/{vessel_id}/fuel-dispatch-board")
+def vessel_fuel_dispatch_board(vessel_id: int):
+    """船舶燃油派用看板：现行储备标准、已兑现储备、准入单与派用申请。"""
+    return pipeline.vessel_fuel_dispatch_board(vessel_id)
+
+
+@router.get("/dispatch/{dispatch_id}/standard-compare")
+def dispatch_standard_compare(dispatch_id: int):
+    """已核准行程的核准时段与当时油量标准，并与现行标准比较。"""
+    return pipeline.dispatch_standard_compare(dispatch_id)

@@ -1,9 +1,18 @@
 """模块服务基类：共享查询、登记、动作和统计骨架，业务差异留在各模块文件。"""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.store import store
+
+
+def parse_quantity(value: Any) -> float:
+    """从「35」「35升」「35.5吨」等写法中解析数值；无法解析时按 0 计。"""
+    if isinstance(value, (int, float)):
+        return float(value)
+    match = re.match(r"\s*(-?\d+(?:\.\d+)?)", str(value or ""))
+    return float(match.group(1)) if match else 0.0
 
 
 class BaseModuleService:
